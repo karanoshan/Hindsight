@@ -1,0 +1,58 @@
+# Hindsight configuration.
+#
+# On first run Hindsight copies this file to config.toml, which is yours to change (most easily on the
+# Settings page). config.toml is not tracked by git. No secrets go in either file: API keys live in
+# environment variables or data/secrets.json (written by the Settings page, also not tracked).
+#
+# Modes: A = keyword search only (no AI) · B = + meaning search · C = + Ask (AI answers).
+# Hindsight uses the highest mode whose providers are configured AND reachable, and falls back
+# automatically, explaining why on the Status page.
+
+[embeddings]
+# Meaning search. Local and free by default (downloaded once by `hindsight setup`, about 1 GB).
+provider = "fastembed"     # none | fastembed | ollama | openai_compat | gemini
+model = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+cache_dir = "data/models"
+min_similarity = 0.4       # meaning matches below this are ignored (tuned for this model)
+index = "sqlite-vec"       # sqlite-vec (index inside the database) | numpy (in memory); same results
+
+[rerank]
+# Re-orders the top results by reading your question next to each one. Local, multilingual (0.6 GB).
+# About 2-3 s per query on a laptop CPU, so it's on for Ask only by default.
+provider = "fastembed"     # none | fastembed
+model = "BAAI/bge-reranker-v2-m3-int8"
+use_for = "ask"            # ask | search_and_ask
+top_n = 15
+
+[chat]
+# Writes answers on the Ask page. Off until you choose a provider and add a key in Settings.
+provider = "none"          # none | anthropic | gemini | openai_compat | ollama
+effort = "high"            # Claude only
+fallback = true            # Claude only: re-run on another Claude model if a request is declined
+max_tokens = 16000
+
+[ask]
+show_disagreeing = false   # also mention bookmarks that disagree with the view you're exploring
+sources = 8                # results ticked by default on the Ask page, and the most sent per question
+
+[ocr]
+# Text inside images, read locally (RapidOCR, PP-OCRv5) and made searchable.
+provider = "rapidocr"      # none | rapidocr
+model_type = "mobile"      # mobile (light) | server (more accurate, slower)
+threads = 2
+after_sync = true          # read new images after each sync
+lang_models = "hi:devanagari,ko:korean,es:latin"
+
+[x]
+browser = "chrome"         # chrome | msedge | chromium
+translate = true           # keep X's English translation of non-English posts
+limit = 0                  # 0 = no limit on bookmarks per Get new bookmarks
+
+[server]
+host = "127.0.0.1"         # keep 127.0.0.1 so only this computer can reach the app
+port = 8765
+
+[paths]
+export_file = "export/bookmarks.json"
+media_dir = "export/media"
+db = "data/hindsight.db"

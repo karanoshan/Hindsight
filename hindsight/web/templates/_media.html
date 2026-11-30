@@ -1,0 +1,27 @@
+{% set n = t.media|length %}
+<div class="media-grid n{{ 4 if n > 4 else n }}">
+  {% for m in t.media %}
+    {% if m.type == 'photo' and m.file %}
+      <button type="button" class="media-item" data-lb data-src="/media/{{ m.file }}"
+              data-caption="{{ caption_prefix }}" aria-label="Open image {{ loop.index }} of {{ n }} full size">
+        <img src="/media/{{ m.file }}" loading="lazy" alt="Image {{ loop.index }} of {{ n }}{% if m.ocr_text %}: {{ m.ocr_text|replace('\n', ' ')|truncate(150) }}{% endif %}">
+      </button>
+    {% else %}
+      <a class="media-item video" href="{{ m.video_url or t.url }}" target="_blank" rel="noopener noreferrer"
+         aria-label="Play video (opens in a new tab)">
+        {% if m.file %}<img src="/media/{{ m.file }}" loading="lazy" alt="Video thumbnail">{% endif %}
+        <span class="play" aria-hidden="true">▶</span>
+      </a>
+    {% endif %}
+  {% endfor %}
+</div>
+{% set with_text = t.media|selectattr('ocr_text')|list %}
+{% if with_text %}
+  <details class="img-text" {% if terms %}open{% endif %}>
+    <summary>Text in {{ 'the image' if n == 1 else (with_text|length ~ ' image' ~ ('s' if with_text|length > 1 else '')) }}</summary>
+    {% for m in with_text %}
+      <div class="img-text-item">{% if n > 1 %}<span class="muted small">Image {{ t.media.index(m) + 1 }}</span>{% endif %}
+        <p>{{ m.ocr_text|tweet(terms) }}</p></div>
+    {% endfor %}
+  </details>
+{% endif %}

@@ -1,0 +1,50 @@
+# Search-quality questions for `hindsight eval`.
+#
+# Copy this file to eval/questions.toml and replace the examples with questions about YOUR bookmarks.
+# Each question lists the bookmark ids (the number at the end of a post's x.com link) that count as a
+# correct answer ("any of these"). Choose them by reading your bookmarks, NOT from what search returns,
+# so the test doesn't flatter any particular method. 20-40 questions across the categories work well.
+#
+# Categories:
+#   keyword       - the query's words appear in the bookmark
+#   paraphrase    - same meaning, mostly different words
+#   cross_lang    - English query, the answer is written in another language
+#   non_english   - query in another language
+#   question      - a natural-language question
+#   topic         - a broad topic with several right answers
+
+[[q]]
+id = "kw-sourdough"
+category = "keyword"
+query = "sourdough starter"
+expected = ["1000000000000000001"]
+
+[[q]]
+id = "para-sleep"
+category = "paraphrase"
+query = "how to fall asleep faster"
+expected = ["1000000000000000002"]
+
+[[q]]
+id = "xl-cooking"
+category = "cross_lang"
+query = "easy pasta recipe"
+expected = ["1000000000000000003"]
+
+[[q]]
+id = "ne-espanol"
+category = "non_english"
+query = "receta fácil de pasta"
+expected = ["1000000000000000003"]
+
+[[q]]
+id = "q-index-funds"
+category = "question"
+query = "what did people say about index funds?"
+expected = ["1000000000000000004", "1000000000000000005"]
+
+[[q]]
+id = "topic-travel"
+category = "topic"
+query = "travel tips"
+expected = ["1000000000000000006", "1000000000000000007"]

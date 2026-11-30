@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Not found · Hindsight{% endblock %}
+{% block content %}
+<section class="empty-state">
+  <h1>Bookmark not found</h1>
+  {% if was_deleted %}
+    <p>It was deleted from the app. A <a href="/settings">Full sync</a> brings it back if it's still bookmarked on X.</p>
+  {% else %}
+    <p>It may have been removed in a later export or a Full sync.</p>
+  {% endif %}
+  <p><a class="btn" href="/">Back to search</a></p>
+</section>
+{% endblock %}

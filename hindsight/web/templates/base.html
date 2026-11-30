@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Hindsight{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M8 3h16a2 2 0 0 1 2 2v24l-10-6-10 6V5a2 2 0 0 1 2-2z' fill='%231d6f5f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/app.css?v={{ v }}">
+  <script>try{var t=localStorage.getItem('hindsight-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Hindsight: home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h16a2 2 0 0 1 2 2v24l-10-6-10 6V5a2 2 0 0 1 2-2z"/></svg>
+        <span class="brand-name">Hindsight</span>
+      </a>
+      <form id="f" class="search" action="/" method="get" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" name="q" type="search" value="{{ qs.q if qs else '' }}" placeholder="Search bookmarks, threads, authors…"
+               autocomplete="off" spellcheck="false" aria-label="Search bookmarks">
+        <kbd class="kbd-hint" aria-hidden="true">/</kbd>
+      </form>
+      <nav class="nav" aria-label="Main">
+        <a href="/" {% if active == 'search' %}aria-current="page"{% endif %}>Search</a>
+        <a href="/ask" {% if active == 'ask' %}aria-current="page"{% endif %}>Ask</a>
+        <a href="/authors" {% if active == 'authors' %}aria-current="page"{% endif %}>Authors</a>
+        <a href="/status" {% if active == 'status' %}aria-current="page"{% endif %}>Status</a>
+        <a href="/settings" {% if active == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+      </nav>
+      <a class="mode mode-{{ mode }}" href="/status" title="What the app can do right now: {{ mode_reason }} (click for details)">
+        <span class="mode-dot" aria-hidden="true"></span>{{ mode_name }}
+      </a>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch light/dark theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+      </button>
+    </div>
+  </header>
+  <main id="main" class="page">
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/static/app.js?v={{ v }}" defer></script>
+</body>
+</html>

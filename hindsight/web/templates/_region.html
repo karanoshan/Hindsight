@@ -1,0 +1,128 @@
+<aside class="filters" aria-label="Filters">
+  <details class="filters-panel" open>
+    <summary>
+      <span>Filters</span>
+      {% if active_count %}<span class="pill">{{ active_count }}</span>{% endif %}
+    </summary>
+
+    <div class="facet">
+      <h3>Show only</h3>
+      {% for key, label in flags %}
+        <label class="check">
+          <input type="checkbox" name="{{ key }}" value="1" form="f" {% if qs.f[key] %}checked{% endif %}>
+          <span class="check-label">{{ label }}</span>
+          <span class="count">{{ r.facets.flags[key] }}</span>
+        </label>
+      {% endfor %}
+    </div>
+
+    <div class="facet">
+      <h3>Posted</h3>
+      <div class="dates">
+        <label class="date"><span>From</span><input type="date" name="since" value="{{ qs.f.since or '' }}" form="f"></label>
+        <label class="date"><span>To</span><input type="date" name="until" value="{{ qs.f.until or '' }}" form="f"></label>
+      </div>
+    </div>
+
+    {% if r.facets.langs|length > 1 or qs.f.langs %}
+    <div class="facet">
+      <h3>Language</h3>
+      {% for l in r.facets.langs %}
+        <label class="check">
+          <input type="checkbox" name="lang" value="{{ l.code }}" form="f" {% if l.code in qs.f.langs %}checked{% endif %}>
+          <span class="check-label">{{ l.name }}</span>
+          <span class="count">{{ l.count }}</span>
+        </label>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="facet facet-authors" data-collapsible>
+      <h3>Authors <span class="facet-sub">{{ r.facets.authors|length }}</span></h3>
+      {% for a in r.facets.authors %}
+        {% set is_sel = a.author|lower in sel_authors %}
+        <label class="check author-check {% if loop.index > 10 and not is_sel %}extra{% endif %}">
+          <input type="checkbox" name="author" value="{{ a.author }}" form="f" {% if is_sel %}checked{% endif %}>
+          <span class="avatar xs" style="--h: {{ hue(a.author) }}" aria-hidden="true">{{ a.author|initial }}</span>
+          <span class="check-label" title="{{ a.name }}">{{ a.author }}</span>
+          <span class="count">{{ a.count }}</span>
+        </label>
+      {% endfor %}
+      {% if r.facets.authors|length > 10 %}
+        <button type="button" class="link-btn" data-show-all>Show all {{ r.facets.authors|length }}</button>
+      {% endif %}
+      <a class="facet-link" href="/authors">Browse all authors →</a>
+    </div>
+  </details>
+</aside>
+
+<section class="results" aria-label="Results">
+  <div class="toolbar">
+    <p class="result-count" role="status">
+      {% if r.q %}
+        <strong>{{ r.total }}</strong> result{{ '' if r.total == 1 else 's' }} for “{{ r.q }}”
+      {% else %}
+        <strong>{{ r.total }}</strong> bookmark{{ '' if r.total == 1 else 's' }}
+      {% endif %}
+    </p>
+    <div class="toolbar-controls">
+      {% if semantic_on and r.terms %}
+      <label class="select">
+        <span class="sr-only">Match type</span>
+        <select name="match" form="f" title="How results are matched">
+          {% for key, label in match_labels %}
+            <option value="{{ key }}" {% if r.match == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <label class="select">
+        <span class="sr-only">Sort by</span>
+        <select name="sort" form="f" {% if not qs.sort %}data-default="1"{% endif %}>
+          {% for key, label in sort_labels %}
+            {% if key != 'relevance' or r.terms %}
+              <option value="{{ key }}" {% if r.sort == key %}selected{% endif %}>{{ label }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+      </label>
+      <div class="seg" role="radiogroup" aria-label="Layout">
+        <label title="List"><input type="radio" name="view" value="list" form="f" {% if qs.view == 'list' %}checked{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="sr-only">List</span></label>
+        <label title="Grid"><input type="radio" name="view" value="grid" form="f" {% if qs.view == 'grid' %}checked{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span class="sr-only">Grid</span></label>
+      </div>
+    </div>
+  </div>
+
+  {% if chips %}
+    <div class="chips">
+      {% for label, url in chips %}
+        <a class="chip" href="{{ url }}" data-nav>{{ label }}<span class="chip-x" aria-hidden="true">×</span><span class="sr-only"> (remove filter)</span></a>
+      {% endfor %}
+      <a class="chip chip-clear" href="{{ clear_url }}" data-nav>Clear filters</a>
+    </div>
+  {% endif %}
+
+  {% if r.semantic_error %}
+    <p class="notice notice-warn">Meaning search is unavailable right now ({{ r.semantic_error }}), so these are keyword results only.</p>
+  {% endif %}
+  {% if r.relaxed and r.match == 'keyword' %}
+    <p class="notice">No bookmark contains every word, so these match at least half of them. Best matches first.</p>
+  {% elif r.relaxed %}
+    <p class="notice">No bookmark contains every word. Showing partial keyword matches plus bookmarks with a similar meaning.</p>
+  {% endif %}
+
+  {% if r.total == 0 %}
+    <div class="no-results">
+      <p class="no-results-title">Nothing found{% if r.q %} for “{{ r.q }}”{% endif %}.</p>
+      <p>Try fewer words, a different spelling, or remove some filters.
+        {% if semantic_on %}Meaning search found nothing similar enough either.
+        {% else %}Keyword search matches text exactly; turn on meaning search on the <a href="/status">Status</a> page to find related wording.{% endif %}</p>
+    </div>
+  {% else %}
+    <div class="cards {{ 'grid' if qs.view == 'grid' else 'list' }}" id="cards">
+      {% include "_items.html" %}
+    </div>
+  {% endif %}
+</section>

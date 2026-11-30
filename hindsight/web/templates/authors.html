@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Authors · Hindsight{% endblock %}
+{% block content %}
+<section class="authors-page">
+  <header class="section-head">
+    <h1>Authors <span class="muted">{{ authors|length }}</span></h1>
+    <label class="filter-input">
+      <span class="sr-only">Filter authors</span>
+      <input id="author-filter" type="search" placeholder="Filter by name or @handle…" autocomplete="off">
+    </label>
+  </header>
+  <ul class="author-grid">
+    {% for a in authors %}
+      <li data-author="{{ (a.author ~ ' ' ~ a.name)|lower }}">
+        <a class="author-card" href="/?author={{ a.author|urlq }}">
+          <span class="avatar" style="--h: {{ hue(a.author) }}" aria-hidden="true">{{ a.author|initial }}</span>
+          <span class="author-who">
+            <span class="name">{{ a.name or a.author }}</span>
+            <span class="handle">{{ a.author }}</span>
+          </span>
+          <span class="author-stats">
+            <strong>{{ a.count }}</strong><span class="muted"> saved</span>
+            <span class="muted small">{% if a.chains %}{{ a.chains }} thread{{ '' if a.chains == 1 else 's' }} · {% endif %}latest {{ a.latest|date }}</span>
+          </span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+  <p class="no-results" id="author-empty" hidden>No authors match.</p>
+</section>
+{% endblock %}

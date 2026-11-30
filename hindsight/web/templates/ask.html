@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ convo.title ~ ' · ' if convo }}Ask · Hindsight{% endblock %}
+{% macro sent_panel(req) %}
+  <details class="sent">
+    <summary>Show exactly what was sent</summary>
+    <pre class="sent-json">{{ req|tojson(indent=2) }}</pre>
+  </details>
+{% endmacro %}
+{% block content %}
+<section class="ask-page">
+  <aside class="ask-side" aria-label="Conversations">
+    <a class="btn btn-ghost ask-new" href="/ask">+ New conversation</a>
+    {% if convos %}
+      <ul class="convo-list" id="convo-list">
+        {% for c in convos %}
+          <li class="{{ 'current' if convo and convo.id == c.id }}" data-id="{{ c.id }}">
+            <a href="/ask?c={{ c.id }}"><span class="convo-title">{{ c.title }}</span>
+              <span class="muted small">{{ c.updated|date }} · {{ c.turns }} question{{ 's' if c.turns != 1 }}</span></a>
+            <button type="button" class="icon-btn convo-del" data-del="{{ c.id }}" aria-label="Delete conversation: {{ c.title }}" title="Delete">×</button>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted small" id="convo-empty">Your conversations are saved here.</p>
+      <ul class="convo-list" id="convo-list"></ul>
+    {% endif %}
+  </aside>
+
+  <div class="ask-main" id="ask" data-conv="{{ convo.id if convo else '' }}" data-chat-ok="{{ 'true' if chat_ok else 'false' }}"
+       data-max="{{ n_sources }}">
+    {% if not convo %}
+      <header class="ask-intro">
+        <h1>Ask your bookmarks</h1>
+        <p class="muted">1. Search your bookmarks. 2. Keep the results you want ticked. 3. Ask a question about them:
+          the answer links every point to the bookmark it came from. Follow-up questions use the same bookmarks.</p>
+      </header>
+    {% endif %}
+    {% if not chat_ok %}
+      <p class="notice notice-warn">AI answers are off: {{ chat_reason }} <a href="/settings#chat">Set up a provider in Settings</a>.
+        Searching still works.</p>
+    {% endif %}
+
+    <div class="ask-thread" id="thread">
+      {% for t in turns %}
+        {% set q = t.q %}
+        <article class="turn">
+          <p class="turn-q">{{ q.content }}</p>
+          {% if q.search and q.search.query %}
+            <p class="turn-interp muted small">Sources from the search “{{ q.search.query }}”</p>
+          {% elif q.sources %}
+            <p class="turn-interp muted small">Sources added to this conversation</p>
+          {% elif not loop.first %}
+            <p class="turn-interp muted small">Follow-up, using the sources above</p>
+          {% endif %}
+          {% if q.sources %}
+            <ol class="src-chips" aria-label="Sources">
+              {% for s in q.sources %}
+                <li><a href="/b/{{ s.id }}" title="{{ s.text[:200] }}"><span class="cite">{{ s.n }}</span> {{ s.author }} · {{ s.created|date }}</a></li>
+              {% endfor %}
+            </ol>
+          {% endif %}
+          {% if t.a %}
+            {% set meta = t.a.meta or {} %}
+            <div class="answer">{{ t.a.html }}</div>
+            <div class="turn-foot muted small">
+              <span>Written by {{ t.a.model }} from your bookmarks.</span>
+              {% if meta.fallback %}<span>{{ meta.fallback['from'] }} declined; {{ meta.fallback.to }} answered.</span>{% endif %}
+              {% if meta.refusal %}<span class="warn">The model declined{% if meta.refusal.category %} ({{ meta.refusal.category }}){% endif %}.</span>{% endif %}
+              {% if meta.citations and meta.citations.removed %}<span>Removed citation{{ 's' if meta.citations.removed|length > 1 }} that matched no source: {{ meta.citations.removed|join(', ') }}.</span>{% endif %}
+              {% if meta.citations and not meta.citations.has_citations %}<span class="warn">No valid citations in this answer.</span>{% endif %}
+            </div>
+            {% if q.request %}{{ sent_panel(q.request) }}{% endif %}
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if convo %}
+      <p class="actions" id="search-again-row"><button type="button" class="btn btn-ghost" id="search-again">Search again to add sources</button></p>
+    {% endif %}
+
+    <section class="panel ask-search" id="search-panel" {% if convo %}hidden{% endif %} aria-label="Search your bookmarks">
+      <form id="ask-search" class="ask-search-form" role="search" autocomplete="off">
+        <label for="ask-query" class="sr-only">Search your bookmarks</label>
+        <input type="search" id="ask-query" placeholder="Search your bookmarks, e.g. foods that kill parasites" spellcheck="false">
+        <button class="btn" type="submit" id="ask-search-go">Search</button>
+      </form>
+      <details class="ask-options">
+        <summary>Filters</summary>
+        <div class="ask-grid">
+          <div class="field">
+            <label for="ask-author">Only from author</label>
+            <input type="text" id="ask-author" placeholder="@handle">
+          </div>
+          <div class="field">
+            <label for="ask-lang">Only in language</label>
+            <select id="ask-lang"><option value="">Any</option>
+              {% for l in langs %}<option value="{{ l.code }}">{{ l.name }} ({{ l.count }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field"><label for="ask-since">Posted from</label><input type="date" id="ask-since"></div>
+          <div class="field"><label for="ask-until">Posted until</label><input type="date" id="ask-until"></div>
+        </div>
+      </details>
+      <div id="results" class="ask-results" aria-live="polite"></div>
+    </section>
+
+    <form id="ask-form" class="ask-form panel" autocomplete="off" {% if not convo %}hidden{% endif %}>
+      <label for="ask-q" class="sr-only">Question</label>
+      <textarea id="ask-q" rows="3" required
+                placeholder="{{ 'Ask a follow-up…' if convo else 'Ask a question about the ticked results…' }}"></textarea>
+      <div class="ask-controls">
+        <span class="muted small" id="ask-picked">{% if convo %}Uses the sources in this conversation.{% endif %}</span>
+        <button class="btn" type="submit" id="ask-go" {% if not chat_ok %}disabled title="Set up an AI provider in Settings first"{% endif %}>
+          {{ 'Ask a follow-up' if convo else 'Ask about these results' }}</button>
+      </div>
+      <p class="muted small ask-note">Up to {{ n_sources }} bookmarks per question{% if reranker %}, ordered by {{ reranker.model.split('/')[-1] }}{% endif %}.
+        AI: {% if chat %}{{ chat.name }} · {{ chat.model }}{% else %}not set up{% endif %} (<a href="/settings#chat">Settings</a>).
+        The instructions it gets are in <a href="/settings#ask">Settings → Ask</a>.</p>
+    </form>
+  </div>
+</section>
+{% endblock %}

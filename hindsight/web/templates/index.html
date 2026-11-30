@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{% if qs.q %}{{ qs.q }} · {% endif %}Hindsight{% endblock %}
+{% block content %}
+{% if total_indexed == 0 %}
+  <section class="empty-state">
+    <h1>Welcome to Hindsight</h1>
+    <p>No bookmarks yet. To import yours from X:</p>
+    <ol class="empty-steps">
+      <li>Open <a href="/settings">Settings → Your X bookmarks</a> and press <strong>Connect X account</strong>.
+        Sign in to X in the window that opens.</li>
+      <li>Press <strong>Full sync</strong>. You can search while it runs; <strong>Stop sync</strong> keeps what's done.</li>
+    </ol>
+    <p class="muted small">Exported by hand instead? Put the file in <code>export/</code> and use
+      <a href="/status">Status → Re-ingest export</a> (or <code>hindsight ingest</code>).</p>
+  </section>
+{% else %}
+  <div id="region" class="layout">
+    {% include "_region.html" %}
+  </div>
+{% endif %}
+{% endblock %}

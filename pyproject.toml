@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hindsight"
+version = "1.0.0"
+description = "Hindsight: a private, local search engine and AI assistant for your saved X bookmarks."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+# Core = mode A (keyword search + web UI) plus the provider layer. No AI packages needed.
+# Ollama and OpenAI-compatible embeddings use plain HTTP (stdlib), so they need nothing extra.
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "jinja2>=3.1",
+    "numpy>=1.26",
+    "sqlite-vec>=0.1.6",      # vector index inside the database (falls back to numpy if it can't load)
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+local-embed = ["fastembed>=0.4"]          # [embeddings] provider = "fastembed" (local, offline)
+sync = ["playwright>=1.40"]               # Settings -> Your X bookmarks (drives your installed Chrome/Edge)
+anthropic = ["anthropic>=2.0"]            # Ask with Claude (OpenAI-compatible and Ollama need nothing extra)
+ocr = ["rapidocr>=3.0"]                   # text in images (local PP-OCRv5 models, ~20 MB)
+all = ["hindsight[local-embed,sync,anthropic,ocr]"]  # everything the app uses: py -m pip install -e ".[all]"
+
+[project.scripts]
+hindsight = "hindsight.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["hindsight*"]
+
+[tool.setuptools.package-data]
+"hindsight.web" = ["templates/*.html", "static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

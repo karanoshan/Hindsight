@@ -1,0 +1,38 @@
+# ---- your data and secrets: never commit ----
+# your settings (config.example.toml is the shared template)
+config.toml
+config.toml.bak
+# database, downloaded models, saved API keys, the app's X login
+data/
+# your exported bookmarks, images and image text
+export/
+
+# ---- your evaluation questions and results (they reference your own bookmarks) ----
+eval/questions.toml
+eval/answer_questions.toml
+eval/report.md
+eval/results.json
+eval/answers-report.md
+eval/answers-results.json
+eval/*.log
+
+# ---- Python and tooling ----
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# user-guide build: generated demo data and HTML
+docs/guide/_demo/
+docs/guide/_empty/
+docs/guide/_build/

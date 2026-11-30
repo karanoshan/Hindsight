@@ -1,0 +1,62 @@
+{% for x in r.results %}
+  {% set link = '/b/' ~ x.id ~ hl %}
+  {% if qs.view == 'grid' %}
+    <a class="tile" href="{{ link }}">
+      {% if x.thumbs and x.thumbs[0].file %}
+        <span class="tile-media">
+          <img src="/media/{{ x.thumbs[0].file }}" loading="lazy" alt="">
+          {% if x.thumbs[0].type != 'photo' %}<span class="play" aria-label="video">▶</span>{% endif %}
+          {% if x.media_count > 1 %}<span class="more">+{{ x.media_count - 1 }}</span>{% endif %}
+        </span>
+      {% else %}
+        <span class="tile-text">{% if x.snippet_html %}{{ x.snippet_html|safe }}{% else %}<em>No text</em>{% endif %}</span>
+      {% endif %}
+      <span class="tile-meta">
+        <span class="avatar xs" style="--h: {{ hue(x.author) }}" aria-hidden="true">{{ x.author|initial }}</span>
+        <span class="tile-handle">{{ x.author }}</span>
+        {% if x.match == 'meaning' %}<span class="badge badge-meaning" title="Similar meaning">≈</span>{% endif %}
+        {% if x.thread_length > 1 %}<span class="badge">{{ x.thread_length }} tweets</span>{% endif %}
+      </span>
+    </a>
+  {% else %}
+    <article class="card">
+      <a class="avatar" style="--h: {{ hue(x.author) }}" href="/?author={{ x.author|urlq }}" data-nav
+         aria-label="All bookmarks from {{ x.author }}">{{ x.author|initial }}</a>
+      <div class="card-body">
+        <header class="card-head">
+          <a class="name" href="{{ link }}">{{ x.author_name or x.author }}</a>
+          <span class="handle">{{ x.author }}</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <time datetime="{{ x.created }}">{{ x.created|date }}</time>
+          <span class="badges">
+            {% if x.match == 'meaning' %}<span class="badge badge-meaning" title="No exact word match; similar meaning ({{ '%.2f'|format(x.similarity) }})">Similar meaning</span>{% endif %}
+            {% if x.thread_length > 1 %}<span class="badge badge-thread">{{ x.thread_length }}-tweet thread</span>{% endif %}
+            {% if x.has_quote %}<span class="badge">Quote</span>{% endif %}
+            {% if x.lang not in ('en', 'other') %}<span class="badge badge-lang">{{ lang_names[x.lang] }}</span>{% endif %}
+          </span>
+        </header>
+        <a class="card-text" href="{{ link }}">{% if x.snippet_html %}{{ x.snippet_html|safe }}{% else %}<em class="muted">Image only</em>{% endif %}</a>
+        {% if x.thumbs %}
+          <a class="thumbs n{{ x.thumbs|length }}" href="{{ link }}" aria-label="{{ x.media_count }} media item{{ '' if x.media_count == 1 else 's' }}">
+            {% for t in x.thumbs %}
+              <span class="thumb">
+                {% if t.file %}<img src="/media/{{ t.file }}" loading="lazy" alt="">{% endif %}
+                {% if t.type != 'photo' %}<span class="play" aria-hidden="true">▶</span>{% endif %}
+                {% if loop.last and x.media_count > x.thumbs|length %}<span class="more">+{{ x.media_count - x.thumbs|length }}</span>{% endif %}
+              </span>
+            {% endfor %}
+          </a>
+        {% endif %}
+        <footer class="card-foot">
+          <a href="{{ link }}">{{ 'Open thread' if x.thread_length > 1 else 'Open' }}</a>
+          <a href="{{ x.url }}" target="_blank" rel="noopener noreferrer">View on X ↗</a>
+        </footer>
+      </div>
+    </article>
+  {% endif %}
+{% endfor %}
+{% if r.has_more %}
+  <div class="load-more">
+    <button type="button" class="btn" data-more="{{ more_url }}">Load more <span class="muted">({{ r.total - r.page * r.page_size }} left)</span></button>
+  </div>
+{% endif %}

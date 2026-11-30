@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ b.author_name or b.author }}{% if b.tweets and b.tweets[0].text %}: {{ b.tweets[0].text[:60] }}{% endif %}{% endblock %}
+{% block content %}
+<article class="detail">
+  <nav class="crumbs"><a href="/" data-back>← Back to results</a></nav>
+
+  <header class="detail-head">
+    <a class="avatar lg" style="--h: {{ hue(b.author) }}" href="/?author={{ b.author|urlq }}" aria-hidden="true" tabindex="-1">{{ b.author|initial }}</a>
+    <div class="detail-who">
+      <h1>{{ b.author_name or b.author }}</h1>
+      <p class="detail-handles">
+        <a href="/?author={{ b.author|urlq }}">{{ b.author }}</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="https://x.com/{{ b.author[1:] }}" target="_blank" rel="noopener noreferrer">Profile on X ↗</a>
+      </p>
+    </div>
+    <a class="btn btn-ghost" href="{{ b.url }}" target="_blank" rel="noopener noreferrer">Open on X ↗</a>
+    <button type="button" class="btn btn-danger" data-delete-bookmark="{{ b.id }}" data-who="{{ b.author }}">Delete</button>
+  </header>
+  <p class="detail-meta">
+    {% if b.thread_length > 1 %}<span class="badge badge-thread">{{ b.thread_length }}-tweet thread</span>{% endif %}
+    {% if b.lang not in ('en', 'other') %}<span class="badge badge-lang">{{ b.lang_name }}</span>{% endif %}
+    {% if b.gallery %}<span class="badge">{{ b.gallery|length }} media</span>{% endif %}
+    <time datetime="{{ b.created }}">Posted {{ b.created|datetime }}</time>
+  </p>
+
+  <ol class="thread {% if b.tweets|length > 1 %}is-chain{% endif %}">
+    {% for t in b.tweets %}
+      <li class="tweet {% if t.is_promo %}promo{% endif %}" id="t{{ loop.index }}">
+        {% if b.tweets|length > 1 %}<span class="tweet-num" aria-label="Tweet {{ loop.index }} of {{ b.tweets|length }}">{{ loop.index }}</span>{% endif %}
+        <div class="tweet-body">
+          {% if t.is_promo %}<p class="promo-label">Promotional follow-up</p>{% endif %}
+          {% if t.text_en %}
+            <p class="translated-label">Translated from {{ t.lang_src_name or b.lang_name }} by X</p>
+            <div class="tweet-text" lang="en">{{ t.text_en|tweet(terms) }}</div>
+            <details class="original">
+              <summary>Show original</summary>
+              <div class="tweet-text" lang="{{ t.lang_src or b.lang }}">{{ t.text|tweet(terms) }}</div>
+            </details>
+          {% elif t.text %}<div class="tweet-text" lang="{{ b.lang if b.lang != 'other' else '' }}">{{ t.text|tweet(terms) }}</div>{% endif %}
+          {% if t.media %}{% set caption_prefix = ('Tweet ' ~ loop.index) if b.tweets|length > 1 else '' %}{% include "_media.html" %}{% endif %}
+          <footer class="tweet-foot">
+            <time datetime="{{ t.created }}">{{ t.created|datetime }}</time>
+            <a href="{{ t.url }}" target="_blank" rel="noopener noreferrer">View tweet ↗</a>
+          </footer>
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+
+  {% if b.quote %}
+    <section class="quote" aria-label="Quoted tweet">
+      <h2>Quoted tweet</h2>
+      <div class="quote-card">
+        <p class="quote-who"><span class="avatar xs" style="--h: {{ hue(b.quote.author) }}" aria-hidden="true">{{ b.quote.author|initial }}</span>
+          <a href="https://x.com/{{ b.quote.author[1:] }}" target="_blank" rel="noopener noreferrer">{{ b.quote.author }}</a>
+          <span class="sep" aria-hidden="true">·</span> <time datetime="{{ b.quote.created }}">{{ b.quote.created|date }}</time></p>
+        {% if b.quote.text_en %}
+          <p class="translated-label">Translated from {{ b.quote.lang_src_name }} by X</p>
+          <div class="tweet-text" lang="en">{{ b.quote.text_en|tweet(terms) }}</div>
+          <details class="original"><summary>Show original</summary><div class="tweet-text">{{ b.quote.text|tweet(terms) }}</div></details>
+        {% elif b.quote.text %}<div class="tweet-text">{{ b.quote.text|tweet(terms) }}</div>{% endif %}
+        {% if b.quote.media %}{% set t = b.quote %}{% set caption_prefix = 'Quoted tweet' %}{% include "_media.html" %}{% endif %}
+        <a class="quote-link" href="{{ b.quote.url }}" target="_blank" rel="noopener noreferrer">View quoted tweet ↗</a>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if related %}
+    <section class="more-from related" aria-label="Related bookmarks">
+      <h2>Related bookmarks <span class="facet-sub">by meaning</span></h2>
+      <ul class="mini-list">
+        {% for m in related %}
+          <li><a href="/b/{{ m.id }}" class="mini-with-thumb">
+            {% if m.thumb and m.thumb.file %}<img class="mini-thumb" src="/media/{{ m.thumb.file }}" loading="lazy" alt="">{% endif %}
+            <span class="mini-main">
+              <span class="mini-text">{% if m.snippet_html %}{{ m.snippet_html|safe }}{% else %}<em class="muted">Image only</em>{% endif %}</span>
+              <span class="mini-meta">{{ m.author }} · {{ m.created|date }}{% if m.thread_length > 1 %} · {{ m.thread_length }} tweets{% endif %}</span>
+            </span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% elif not semantic_on %}
+    <p class="muted small related-off">Related bookmarks appear here when meaning search is on (<a href="/status">Status</a>).</p>
+  {% endif %}
+
+  {% if b.more_from_author %}
+    <section class="more-from" aria-label="More from this author">
+      <h2>More from {{ b.author }} <a class="facet-link" href="/?author={{ b.author|urlq }}">{{ b.author_total }} saved →</a></h2>
+      <ul class="mini-list">
+        {% for m in b.more_from_author %}
+          <li><a href="/b/{{ m.id }}">
+            <span class="mini-text">{% if m.snippet_html %}{{ m.snippet_html|safe }}{% else %}<em class="muted">Image only</em>{% endif %}</span>
+            <span class="mini-meta">{{ m.created|date }}{% if m.thread_length > 1 %} · {{ m.thread_length }} tweets{% endif %}{% if m.media_count %} · {{ m.media_count }} media{% endif %}</span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</article>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Image viewer">
+  <button type="button" class="lb-btn lb-close" aria-label="Close (Esc)">×</button>
+  <button type="button" class="lb-btn lb-prev" aria-label="Previous image">‹</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button type="button" class="lb-btn lb-next" aria-label="Next image">›</button>
+</div>
+{% endblock %}

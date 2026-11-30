@@ -1,0 +1,23 @@
+# Hindsight's packages, the same as pyproject.toml's "all" option (keep the two in step).
+# The recommended install is `pip install -e ".[all]"`, which also adds the `hindsight` command.
+# With this file instead:  pip install -r requirements.txt   then run  python -m hindsight setup
+# For the tests, also install:  pip install pytest httpx
+
+# core: web app and keyword search (works with no AI)
+fastapi>=0.110
+uvicorn>=0.29
+jinja2>=3.1
+numpy>=1.26
+sqlite-vec>=0.1.6
+
+# meaning search and reranking, run locally (models download once into data/models)
+fastembed>=0.4
+
+# text in images (local OCR, PP-OCRv5 models)
+rapidocr>=3.0
+
+# AI answers with Claude (Gemini, OpenAI-compatible services and Ollama need nothing extra)
+anthropic>=2.0
+
+# syncing from X inside the app (drives your installed Chrome or Edge; no browser download)
+playwright>=1.40

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Status · Hindsight{% endblock %}
+{% block content %}
+<section class="status-page">
+  <h1>Status</h1>
+
+  <div class="panel mode-panel mode-{{ mode }}">
+    <div class="mode-panel-head">
+      <span class="mode-letter">{{ mode }}</span>
+      <div>
+        <h2>{{ mode_name }}</h2>
+        <p>{{ mode_reason }}</p>
+      </div>
+    </div>
+    <ol class="mode-steps">
+      <li class="{{ 'on' if mode in 'ABC' }}"><strong>A · Keyword</strong>: search, filters, browsing, threads and images. No AI needed.</li>
+      <li class="{{ 'on' if mode in 'BC' }}"><strong>B · + Meaning</strong>: finds similar wording in any language, plus related bookmarks (embeddings).</li>
+      <li class="{{ 'on' if mode == 'C' }}"><strong>C · + Ask</strong>: answers written from your bookmarks, with citations and follow-ups (chat model).</li>
+    </ol>
+  </div>
+
+  {% if models %}
+    {% set missing = models|rejectattr('downloaded')|list %}
+    <div class="panel" id="models-panel">
+      <h2>Local models <span class="muted small">downloaded once, then everything runs offline</span></h2>
+      <table class="kv">
+        {% for m in models %}
+          <tr><th>{{ m.part }}</th><td><code>{{ m.model }}</code></td>
+            <td class="small">{% if m.downloaded %}<span class="ok-dot"></span> Downloaded{% else %}<span class="bad-dot"></span> Not downloaded yet{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+      {% if missing or setup_job.state == 'running' %}
+        <div class="actions">
+          <button type="button" class="btn" id="setup-start" {% if setup_job.state == 'running' %}disabled{% endif %}>
+            {{ 'Downloading…' if setup_job.state == 'running' else 'Download models' }}</button>
+          <span class="muted small" id="setup-out" role="status">Same as running <code>hindsight setup</code>. The first time takes a few minutes (about 1.6 GB).</span>
+        </div>
+        <pre class="job-log" id="setup-log" {% if not setup_job.log %}hidden{% endif %}>{{ setup_job.log|join('\n') }}</pre>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <div class="panel">
+    <h2>Meaning search (embeddings)</h2>
+    {% if embedder %}
+      <table class="kv">
+        <tr><th>Provider</th><td><code>{{ embedder.name }}</code></td></tr>
+        <tr><th>Model</th><td><code>{{ embedder.model }}</code></td></tr>
+        {% if embedder.base_url is defined %}<tr><th>Endpoint</th><td><code>{{ embedder.base_url }}</code></td></tr>{% endif %}
+        <tr><th>Status</th><td>
+          {% if emb_ok %}<span class="ok-dot"></span> Available{% else %}<span class="bad-dot"></span> {{ emb_reason }}{% endif %}
+        </td></tr>
+        <tr><th>Index</th><td>
+          {{ cov.vectors }} of {{ cov.chunks }} chunks embedded
+          {% if cov.complete %}<span class="muted small">· complete</span>{% elif cov.vectors %}<span class="muted small">· partial</span>{% else %}<span class="muted small">· not built</span>{% endif %}
+        </td></tr>
+        <tr><th>Vector index</th><td><code>{{ index_backend }}</code>
+          {% if index_fallback %}<span class="muted small">· sqlite-vec isn't installed, so the in-memory index is used (same results)</span>
+          {% elif index_backend == 'sqlite-vec' %}<span class="muted small">· inside the database</span>{% endif %}</td></tr>
+        <tr><th>Similarity floor</th><td>{{ '%.2f'|format(embedder.min_similarity) }} <span class="muted small">(min_similarity in config.toml)</span></td></tr>
+      </table>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" data-action="/api/providers/test">Test connection</button>
+        <button type="button" class="btn" data-action="/api/embed">{{ 'Embed new chunks' if cov.vectors else 'Build embeddings' }}</button>
+        <span class="muted small" data-action-out role="status"></span>
+      </div>
+    {% elif emb_config_error %}
+      <p class="notice notice-warn">{{ emb_config_error }}</p>
+    {% else %}
+      <p class="muted">Off. Set <code>[embeddings] provider</code> in <code>config.toml</code> to <code>fastembed</code> (local, offline),
+        <code>ollama</code> or <code>openai_compat</code>, then restart and build embeddings.</p>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h2>Other providers <span class="muted small">from config.toml</span></h2>
+    <table class="kv">
+      <tr><th>Reranker</th><td>{% if reranker %}<code>{{ reranker.name }}</code> · {{ reranker.model }}{% elif rerank_error %}<span class="bad-dot"></span> {{ rerank_error }}{% else %}<code>none</code>{% endif %}</td>
+        <td class="muted small">{% if reranker %}top {{ reranker.top_n }} · {{ 'search and Ask' if reranker.for_search() else 'Ask only' }}{% endif %}</td></tr>
+      <tr><th>Chat (Ask)</th><td>{% if chat %}<code>{{ chat.name }}</code> · {{ chat.model }}{% else %}<code>none</code>{% endif %}</td>
+        <td class="small">{% if chat %}{% if chat_ok %}<span class="ok-dot"></span> Ready{% else %}<span class="bad-dot"></span> {{ chat_reason }}{% endif %}{% elif chat_reason %}<span class="muted">{{ chat_reason }}</span>{% endif %}</td></tr>
+    </table>
+    {% if chat %}
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" data-action="/api/chat/test">Test chat connection</button>
+        <span class="muted small" data-action-out role="status">Sends a one-line test message to {{ chat.name }}.</span>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="panel" id="ocr-panel">
+    <h2>Image text <span class="muted small">text read from images, searchable and used by Ask</span></h2>
+    {% set cov = ocr.coverage %}
+    {% if not ocr.installed %}
+      <p class="notice notice-warn">{{ ocr.reason }}</p>
+    {% elif not ocr.enabled %}
+      <p class="muted">Off. Turn it on in <a href="/settings#ocr">Settings → Image text</a>.</p>
+    {% else %}
+      <table class="kv">
+        <tr><th>Engine</th><td>RapidOCR · PP-OCRv5 {{ s.ocr.model_type or 'mobile' }} · {{ s.ocr.threads or 2 }} thread(s) · on this computer</td></tr>
+        <tr><th>Progress</th><td id="ocr-cov">{{ cov.read }} of {{ cov.images }} images read · {{ cov.with_text }} with text
+          {% if cov.complete %}<span class="muted small">· complete</span>{% endif %}</td></tr>
+      </table>
+      <div class="job" id="ocr-job" {% if ocr.job.state == 'idle' %}hidden{% endif %}>
+        <p class="job-head"><span class="job-state" id="ocr-state" data-state="{{ ocr.job.state }}">{{ ocr.job.state }}</span>
+          <span id="ocr-step">{% if ocr.job.total %}{{ ocr.job.done }} / {{ ocr.job.total }} images{% endif %}</span></p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="ocr-start" {% if cov.complete or ocr.job.state == 'running' %}hidden{% endif %}>
+          {{ 'Continue reading images' if cov.read else 'Read text in images' }}</button>
+        <button type="button" class="btn btn-ghost" id="ocr-stop" {% if ocr.job.state != 'running' %}hidden{% endif %}>Stop</button>
+        <span class="muted small" id="ocr-out" role="status">About 4 s per image at 2 threads; you can keep using the app,
+          and stopping keeps what's done.</span>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h2>Index</h2>
+    <dl class="stats">
+      <div><dt>Bookmarks</dt><dd>{{ st.bookmarks }}</dd></div>
+      <div><dt>Threads</dt><dd>{{ st.chains }}</dd></div>
+      <div><dt>Tweets</dt><dd>{{ st.tweets }}</dd></div>
+      <div><dt>Quote tweets</dt><dd>{{ st.quotes }}</dd></div>
+      <div><dt>Photos</dt><dd>{{ st.photos }}</dd></div>
+      <div><dt>Videos</dt><dd>{{ st.videos }}</dd></div>
+      <div><dt>Authors</dt><dd>{{ st.authors }}</dd></div>
+      <div><dt>Search chunks</dt><dd>{{ st.chunks }}</dd></div>
+      <div><dt>Vectors</dt><dd>{{ st.vectors }}</dd></div>
+    </dl>
+    <p class="muted small">
+      Posts from {{ st.earliest|date }} to {{ st.latest|date }} ·
+      {% for l in st.langs %}{{ l.name }} {{ l.count }}{{ ', ' if not loop.last }}{% endfor %}
+    </p>
+    <table class="kv">
+      <tr><th>Last ingest</th><td>{{ st.last_ingest|datetime if st.last_ingest else 'never' }}</td></tr>
+      <tr><th>Export file</th><td><code>{{ s.export_file }}</code></td></tr>
+      <tr><th>Database</th><td><code>{{ s.db_path }}</code></td></tr>
+      <tr><th>Media folder</th><td><code>{{ s.media_dir }}</code></td></tr>
+    </table>
+    <div class="actions">
+      <button type="button" class="btn" data-action="/api/ingest">Re-ingest export</button>
+      <span class="muted small" data-action-out role="status">Picks up new or changed bookmarks after a fresh export + finalise.py{{ ', then embeds them' if embedder }}.</span>
+    </div>
+  </div>
+</section>
+{% endblock %}

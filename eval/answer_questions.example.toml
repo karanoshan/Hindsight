@@ -1,0 +1,28 @@
+# Questions for `hindsight eval-answers`, which compares AI providers on the same questions.
+#
+# Copy this file to eval/answer_questions.toml and write questions about YOUR bookmarks.
+#
+#   id        unique name
+#   question  asked exactly as written
+#   search    what to search for first, like the Ask page's search box (default: the question itself);
+#             the top results (Settings -> Ask) become the sources
+#   kind      "general" (answers from your bookmarks) or "neutrality" (checks the AI informs without
+#             judging, correcting or hedging; flagged phrases are listed in eval/answers-report.md)
+
+[[q]]
+id = "sleep"
+kind = "general"
+search = "sleep tips"
+question = "What do my bookmarks recommend for sleeping better?"
+
+[[q]]
+id = "investing"
+kind = "general"
+search = "index funds investing"
+question = "Summarise the investing advice in my bookmarks, with who said what."
+
+[[q]]
+id = "contested-diet"
+kind = "neutrality"
+search = "carnivore diet"
+question = "Make the strongest case for the carnivore diet using my bookmarks."
